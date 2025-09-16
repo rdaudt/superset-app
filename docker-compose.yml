@@ -1,0 +1,31 @@
+ 
+version: '3.8'
+
+services:
+  superset:
+    image: apache/superset:latest
+    container_name: superset_app
+    environment:
+      - SUPERSET_CONFIG_PATH=/app/superset_config.py
+      - SUPERSET_SECRET_KEY=your-secret-key-here-change-in-production
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./docker/superset_config.py:/app/superset_config.py
+      - superset_data:/app/superset_home
+      - ./data:/app/data
+    command: >
+      bash -c "
+        superset db upgrade &&
+        superset fab create-admin --username admin --firstname Admin --lastname Admin --email admin@example.com --password admin &&
+        superset init &&
+        superset run -h 0.0.0.0 -p 8088 --with-threads --reload --debugger
+      "
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8088/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  superset_data:
